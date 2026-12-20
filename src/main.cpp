@@ -20,4 +20,7 @@ int main() {
     if (list.nearest(c.x, c.y, c.z, near, c.id))
         cout << "Nearest star: id " << near.id << " " << near.name
              << ", distance " << sqrt(distSq(near, c.x, c.y, c.z)) << " parsecs\n";
+    
+    vector<Star> inRange = list.radiusSearch(c.x, c.y, c.z, 5.0, c.id);
+    cout << "Stars within 5 parsecs: " << inRange.size() << "\n";
 }

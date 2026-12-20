@@ -31,6 +31,18 @@ bool LinkedList::nearest(double x, double y, double z, Star& result, int exclude
     }
     return found;
 }
+
+// Visit every node and keep those inside the radius: O(N)
+vector<Star> LinkedList::radiusSearch(double x, double y, double z, double r, int excludeId) const {
+    vector<Star> found;
+    double r2 = r * r;                       // compare squares, no square root
+    for (const Node* n = head; n != nullptr; n = n->next) {
+        if (n->star.id == excludeId) continue;
+        if (distSq(n->star, x, y, z) <= r2) found.push_back(n->star);
+    }
+    return found;
+}
+
 LinkedList::~LinkedList(){
     for (Node* n = head; n != nullptr; ) {
         Node* next = n->next;

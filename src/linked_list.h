@@ -21,5 +21,7 @@ public:
     size_t size() const;
     // Closest star to a point. Skips the star whose id is excludeId.
     bool nearest(double x, double y, double z, Star& result, int excludeId = -1) const;
+    // All stars within distance r of a point. Skips excludeId.
+    vector<Star> radiusSearch(double x, double y, double z, double r, int excludeId = -1) const;
     ~LinkedList();
 };
