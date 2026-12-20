@@ -1,5 +1,5 @@
 #include "linked_list.h"
-
+#include "geometry.h"
 LinkedList::LinkedList() {
     head = nullptr;
     count = 0;
@@ -15,6 +15,21 @@ void LinkedList::insert(const Star& s) {
 
 size_t LinkedList::size() const {
     return count;
+}
+// Visit every node and keep the smallest distance: O(N)
+bool LinkedList::nearest(double x, double y, double z, Star& result, int excludeId) const {
+    bool found = false;
+    double best = 0;
+    for (const Node* n = head; n != nullptr; n = n->next) {
+        if (n->star.id == excludeId) continue;
+        double d = distSq(n->star, x, y, z);
+        if (!found || d < best) {
+            best = d;
+            result = n->star;
+            found = true;
+        }
+    }
+    return found;
 }
 LinkedList::~LinkedList(){
     for (Node* n = head; n != nullptr; ) {
