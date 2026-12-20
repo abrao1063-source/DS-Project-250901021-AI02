@@ -15,6 +15,8 @@ private:
 
 public:
     LinkedList();
+    LinkedList(const LinkedList&) = delete;              // copying forbidden
+    LinkedList& operator=(const LinkedList&) = delete;   // assignment forbidden
     void insert(const Star& s);
     size_t size() const;
     ~LinkedList();
