@@ -1,26 +1,24 @@
 #include "star_loader.h"
 #include "linked_list.h"
-#include "geometry.h"
 #include <iostream>
-#include <cmath>
 
 int main() {
     vector<Star> stars = loadStars("data/hygdata_v41.csv");
-    cout << "Loaded " << stars.size() << " stars\n";
-
     LinkedList list;
     for (const Star& s : stars) list.insert(s);
-    cout << "List size: " << list.size() << "\n";
+    cout << "Loaded " << list.size() << " stars\n";
 
-    // Use the first star (the Sun) as the center
-    const Star& c = stars[0];
-    cout << "Center: id " << c.id << " " << c.name << "\n";
+    int choice = 0;
+    while (choice != 3) {
+        cout << "\n=== Star Finder ===\n";
+        cout << "1. Find stars near a star (by id)\n";
+        cout << "2. Find stars near a point (x y z)\n";
+        cout << "3. Quit\n";
+        cout << "Choose: ";
+        cin >> choice;
 
-    Star near;
-    if (list.nearest(c.x, c.y, c.z, near, c.id))
-        cout << "Nearest star: id " << near.id << " " << near.name
-             << ", distance " << sqrt(distSq(near, c.x, c.y, c.z)) << " parsecs\n";
-    
-    vector<Star> inRange = list.radiusSearch(c.x, c.y, c.z, 5.0, c.id);
-    cout << "Stars within 5 parsecs: " << inRange.size() << "\n";
+        if (choice == 1) cout << "(option 1 not built yet)\n";
+        else if (choice == 2) cout << "(option 2 not built yet)\n";
+    }
+    cout << "Goodbye\n";
 }
