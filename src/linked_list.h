@@ -17,4 +17,5 @@ public:
     LinkedList();
     void insert(const Star& s);
     size_t size() const;
+    ~LinkedList();
 };

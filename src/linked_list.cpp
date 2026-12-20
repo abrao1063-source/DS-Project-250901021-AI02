@@ -16,3 +16,10 @@ void LinkedList::insert(const Star& s) {
 size_t LinkedList::size() const {
     return count;
 }
+LinkedList::~LinkedList(){
+    for (Node* n = head; n != nullptr; ) {
+        Node* next = n->next;
+        delete n;
+        n = next;
+    }
+}
