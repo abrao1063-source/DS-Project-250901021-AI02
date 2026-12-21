@@ -14,7 +14,12 @@ private:
     size_t count;              // stars stored
 
     int cellCoord(double v, double minV, int n) const;   // which piece of one ruler
+    size_t cellIndex(int cx, int cy, int cz) const;     // convert 3D coordinates to a single index
+    void clear();
 
 public:
     Grid();
+    ~Grid();
+    Grid(const Grid&) = delete;
+    Grid& operator=(const Grid&) = delete;
 };
