@@ -1,0 +1,20 @@
+#pragma once
+#include <vector>
+#include "star_loader.h"
+#include "linked_list.h"   // we reuse its Node
+using namespace std;
+
+class Grid {
+private:
+    Node** cells;              // the row of boxes; each box holds the head of a list of stars
+    size_t totalCells;         // nx * ny * nz
+    int nx, ny, nz;            // how many pieces along x, y, z
+    double minX, minY, minZ;   // where the building starts (smallest value on each axis)
+    double cellSize;           // side length of one cube
+    size_t count;              // stars stored
+
+    int cellCoord(double v, double minV, int n) const;   // which piece of one ruler
+
+public:
+    Grid();
+};
