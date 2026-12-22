@@ -22,4 +22,6 @@ public:
     ~Grid();
     Grid(const Grid&) = delete;
     Grid& operator=(const Grid&) = delete;
+    void build(const vector<Star>& stars, double size = 0);
+    void printInfo() const;
 };
