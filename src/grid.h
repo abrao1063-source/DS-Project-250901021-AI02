@@ -23,5 +23,8 @@ public:
     Grid(const Grid&) = delete;
     Grid& operator=(const Grid&) = delete;
     void build(const vector<Star>& stars, double size = 0);
+    size_t size() const;
+    vector<Star> radiusSearch(double x, double y, double z, double r, int excludeId = -1) const;
+    bool nearest(double x, double y, double z, Star& result, int excludeId = -1) const;
     void printInfo() const;
 };

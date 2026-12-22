@@ -99,7 +99,49 @@ void Grid::build(const vector<Star>& stars, double size) {
         count++;
     }
 }
+size_t Grid::size() const {
+    return count;
+}
 
+vector<Star> Grid::radiusSearch(double x, double y, double z, double r, int excludeId) const {
+    vector<Star> found;
+    if (cells == nullptr) return found;
+
+    // The block of cells that the sphere can touch
+    int x0 = cellCoord(x - r, minX, nx), x1 = cellCoord(x + r, minX, nx);
+    int y0 = cellCoord(y - r, minY, ny), y1 = cellCoord(y + r, minY, ny);
+    int z0 = cellCoord(z - r, minZ, nz), z1 = cellCoord(z + r, minZ, nz);
+
+    double r2 = r * r;
+    for (int cz = z0; cz <= z1; cz++)
+        for (int cy = y0; cy <= y1; cy++)
+            for (int cx = x0; cx <= x1; cx++)
+                for (const Node* n = cells[cellIndex(cx, cy, cz)]; n != nullptr; n = n->next) {
+                    if (n->star.id == excludeId) continue;
+                    if (distSq(n->star, x, y, z) <= r2) found.push_back(n->star);
+                }
+    return found;
+}
+
+bool Grid::nearest(double x, double y, double z, Star& result, int excludeId) const {
+    if (cells == nullptr) return false;
+
+    double r = cellSize;
+    for (int i = 0; i < 60; i++) {
+        vector<Star> found = radiusSearch(x, y, z, r, excludeId);
+        if (!found.empty()) {
+            result = found[0];
+            double best = distSq(found[0], x, y, z);
+            for (size_t k = 1; k < found.size(); k++) {
+                double d = distSq(found[k], x, y, z);
+                if (d < best) { best = d; result = found[k]; }
+            }
+            return true;
+        }
+        r *= 2;     // nothing found: double the radius and try again
+    }
+    return false;
+}
 void Grid::printInfo() const {
     cout << "Grid: " << nx << " x " << ny << " x " << nz
          << " = " << (double)nx * ny * nz << " cells, cell size "
