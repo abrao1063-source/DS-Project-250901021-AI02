@@ -1,0 +1,41 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build main",
+            "type": "shell",
+            "command": "C:\\MinGW\\bin\\g++.exe",
+            "args": [
+                "-std=c++14", "-O2", "-g",
+                "src/main.cpp",
+                "src/star_loader.cpp",
+                "src/linked_list.cpp",
+                "src/grid.cpp",
+                "src/kdtree.cpp",
+                "-I", "src",
+                "-o", "build_main.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "Build benchmark",
+            "type": "shell",
+            "command": "C:\\MinGW\\bin\\g++.exe",
+            "args": [
+                "-std=c++14", "-O2",
+                "src/benchmark.cpp",
+                "src/star_loader.cpp",
+                "src/linked_list.cpp",
+                "src/grid.cpp",
+                "src/kdtree.cpp",
+                "-I", "src",
+                "-o", "build_bench.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": "build"
+        }
+    ]
+}
