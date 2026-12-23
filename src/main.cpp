@@ -3,92 +3,98 @@
 #include "grid.h"
 #include "kdtree.h"
 #include "geometry.h"
-#include <iostream>
-#include <chrono>
+#include "benchmark.h"
 #include <cmath>
+#include <cstdlib>
+#include <iostream>
+
+// Asks for a number and repeats until it is between low and high
+double ask(const string& question, double low, double high) {
+    double value;
+    while (true) {
+        cout << question;
+        if (cin >> value && value >= low && value <= high) return value;
+        if (cin.eof()) exit(0);
+        cin.clear();                 // forget the error
+        cin.ignore(10000, '\n');     // throw away the rest of the line
+        cout << "Please enter a number from " << low << " to " << high << "\n";
+    }
+}
+
+// Fills q with the search point. A star keeps its id, so the search skips it.
+// A plain point gets id -1, so nothing is skipped.
+bool askPoint(const vector<Star>& stars, Star& q) {
+    if (ask("Search around: 1 = a star id, 2 = a point x y z: ", 1, 2) < 2) {
+        int id = (int)ask("Star id: ", 0, 1e6);
+        for (const Star& s : stars)
+            if (s.id == id) { q = s; return true; }
+        cout << "No usable star has this id\n";
+        return false;
+    }
+    q.id = -1;
+    q.x = ask("x: ", -1e6, 1e6);
+    q.y = ask("y: ", -1e6, 1e6);
+    q.z = ask("z: ", -1e6, 1e6);
+    return true;
+}
+
+void printStar(const Star& s, const Star& q) {
+    cout << "  id " << s.id << "  " << (s.name.empty() ? "(no name)" : s.name)
+         << "  distance " << sqrt(distSq(s, q.x, q.y, q.z)) << " pc\n";
+}
+
+// These two work with any of the three structures
+template <class Structure>
+void showNearest(const string& name, const Structure& s, const Star& q) {
+    Star result;
+    bool found = false;
+    double ms = timeMs([&] { found = s.nearest(q.x, q.y, q.z, result, q.id); });
+    cout << name << " (" << ms << " ms):\n";
+    if (found) printStar(result, q);
+}
+
+template <class Structure>
+vector<Star> showRadius(const string& name, const Structure& s, const Star& q, double r) {
+    vector<Star> found;
+    double ms = timeMs([&] { found = s.radiusSearch(q.x, q.y, q.z, r, q.id); });
+    cout << name << " (" << ms << " ms): " << found.size() << " stars\n";
+    return found;
+}
 
 int main() {
-    vector<Star> all = loadStars("data/hygdata_v41.csv");
-
-    // Stars with unknown distance sit at a far placeholder spot; leave them out
+    // Stars with unknown distance are stored 100,000 parsecs away; leave them out
     vector<Star> stars;
-    for (const Star& s : all)
-        if (s.x * s.x + s.y * s.y + s.z * s.z <= 2.5e9) stars.push_back(s);
-    cout << "Loaded " << all.size() << ", using " << stars.size() << " stars\n";
+    for (const Star& s : loadStars("data/hygdata_v41.csv"))
+        if (distSq(s, 0, 0, 0) <= 50000.0 * 50000.0) stars.push_back(s);
+    if (stars.empty()) return 1;
 
     LinkedList list;
     for (const Star& s : stars) list.insert(s);
-
     Grid grid;
     grid.build(stars);
-    grid.printInfo();
-    cout << "Grid holds " << grid.size() << " stars\n";
+    KDTree tree;
+    tree.build(stars);
+    cout << "Loaded " << stars.size() << " stars into all three structures\n";
 
-    KDTree kdt;
-    kdt.build(stars);
-    cout << "KD-tree holds " << kdt.size() << " stars\n";
+    while (true) {
+        cout << "\n1. Nearest star\n2. Stars in a radius\n3. Run benchmark\n0. Exit\n";
+        int choice = (int)ask("Choice: ", 0, 3);
+        if (choice == 0) return 0;
+        if (choice == 3) { runBenchmark(stars); continue; }
 
-    // ── nearest-star check: all three must agree ──────────────────────────────
-    const Star& c = stars[0];
-    Star a, b, k;
-    list.nearest(c.x, c.y, c.z, a, c.id);
-    grid.nearest(c.x, c.y, c.z, b, c.id);
-    kdt.nearest (c.x, c.y, c.z, k, c.id);
-    cout << "Nearest to stars[0]: list=" << a.id
-         << " grid=" << b.id
-         << " kdt="  << k.id;
-    if (a.id == b.id && b.id == k.id) cout << "  OK\n";
-    else                               cout << "  MISMATCH\n";
-
-    // Check a few more query points
-    bool allMatch = true;
-    for (int i = 1; i < 10; i++) {
-        const Star& q = stars[i];
-        Star la, gr, kd;
-        list.nearest(q.x, q.y, q.z, la, q.id);
-        grid.nearest(q.x, q.y, q.z, gr, q.id);
-        kdt.nearest (q.x, q.y, q.z, kd, q.id);
-        if (la.id != gr.id || gr.id != kd.id) {
-            cout << "Nearest mismatch for query " << i
-                 << ": list=" << la.id << " grid=" << gr.id << " kdt=" << kd.id << "\n";
-            allMatch = false;
+        Star q;
+        if (!askPoint(stars, q)) continue;
+        if (choice == 1) {
+            showNearest("Linked list", list, q);
+            showNearest("Grid", grid, q);
+            showNearest("KD-tree", tree, q);
+        } else {
+            double r = ask("Radius in parsecs: ", 0, 1e6);
+            showRadius("Linked list", list, q, r);
+            showRadius("Grid", grid, q, r);
+            vector<Star> found = showRadius("KD-tree", tree, q, r);
+            cout << "Some of them (up to 10):\n";
+            for (size_t i = 0; i < found.size() && i < 10; i++) printStar(found[i], q);
         }
     }
-    if (allMatch) cout << "Nearest-star checks (10 queries): all match\n";
-
-    // ── radius-search check: counts must agree ────────────────────────────────
-    bool countMatch = true;
-    for (int i = 0; i < 10; i++) {
-        const Star& q = stars[i];
-        size_t nl = list.radiusSearch(q.x, q.y, q.z, 5.0, q.id).size();
-        size_t ng = grid.radiusSearch(q.x, q.y, q.z, 5.0, q.id).size();
-        size_t nk =  kdt.radiusSearch(q.x, q.y, q.z, 5.0, q.id).size();
-        if (nl != ng || ng != nk) {
-            cout << "Radius mismatch for query " << i
-                 << ": list=" << nl << " grid=" << ng << " kdt=" << nk << "\n";
-            countMatch = false;
-        }
-    }
-    if (countMatch) cout << "Radius-search checks (10 queries, r=5): all match\n";
-
-    // ── timing: 200 radius searches ───────────────────────────────────────────
-    size_t totalList = 0, totalGrid = 0, totalKdt = 0;
-    auto t0 = chrono::steady_clock::now();
-    for (int i = 0; i < 200; i++)
-        totalList += list.radiusSearch(stars[i].x, stars[i].y, stars[i].z, 5.0, stars[i].id).size();
-    auto t1 = chrono::steady_clock::now();
-    for (int i = 0; i < 200; i++)
-        totalGrid += grid.radiusSearch(stars[i].x, stars[i].y, stars[i].z, 5.0, stars[i].id).size();
-    auto t2 = chrono::steady_clock::now();
-    for (int i = 0; i < 200; i++)
-        totalKdt  +=  kdt.radiusSearch(stars[i].x, stars[i].y, stars[i].z, 5.0, stars[i].id).size();
-    auto t3 = chrono::steady_clock::now();
-
-    cout << "200 radius searches (r = 5)\n";
-    cout << "  list: " << totalList << " results, "
-         << chrono::duration<double, milli>(t1 - t0).count() << " ms\n";
-    cout << "  grid: " << totalGrid << " results, "
-         << chrono::duration<double, milli>(t2 - t1).count() << " ms\n";
-    cout << "  kdt:  " << totalKdt  << " results, "
-         << chrono::duration<double, milli>(t3 - t2).count() << " ms\n";
 }
